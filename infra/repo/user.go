@@ -2,6 +2,8 @@ package repo
 
 import (
 	"context"
+	"fmt"
+	"strings"
 
 	"github.com/robiuzzaman4/nano/internal/domain"
 
@@ -25,8 +27,17 @@ func (r *userRepo) Create(ctx context.Context, u *domain.User) error {
               VALUES ($1, $2, $3, $4)
 			  RETURNING id created_at`
 
+	duplicateErrCode := "23505" // duplicate error code postgresql
+
 	err := r.conn.QueryRow(ctx, query, u.Name, u.Role, u.Email, u.Password).Scan(&u.ID)
-	return err
+
+	if err != nil {
+		if strings.Contains(err.Error(), duplicateErrCode) {
+			return fmt.Errorf("The email %s is already taken", u.Email)
+		}
+		return err
+	}
+	return nil
 }
 
 // === get all user repo ===
